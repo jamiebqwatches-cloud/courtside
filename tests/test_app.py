@@ -284,3 +284,12 @@ def test_absent_redraw_keeps_played_rounds(client):
     later_ids = {p["id"] for rd in rounds[1:] for m in rd["matches"] for p in m["home"] + m["away"]}
     assert pid not in later_ids and len(rounds) == 4            # absent player gone from rounds 2–4
     assert all(len(rd["resting"]) == 3 for rd in rounds[1:])     # 7 left: 4 play, 3 rest
+
+
+def test_other_hostnames_redirect_to_the_real_domain(tmp_path):
+    app = create_app({"DATABASE": str(tmp_path / "t.sqlite"), "PUBLIC_BASE_URL": "https://encourtplay.com"})
+    with app.test_client() as c:
+        r = c.get("/join?x=1", base_url="https://web-production-abc.up.railway.app")
+        assert r.status_code == 301 and r.headers["Location"] == "https://encourtplay.com/join?x=1"
+        assert c.get("/join", base_url="https://encourtplay.com").status_code == 200
+        assert c.get("/join", base_url="http://localhost:8000").status_code == 200

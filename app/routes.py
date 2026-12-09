@@ -9,6 +9,7 @@ from collections import Counter
 
 import segno
 import hmac
+from urllib.parse import urlsplit
 import os
 import pathlib
 
@@ -52,6 +53,19 @@ DEFAULT_VENUE = "Encourt, Radlett"
 
 # Everything under these paths is for staff (or the tournament software).
 STAFF_PREFIXES = ("/events", "/host/", "/api/")
+
+
+@bp.before_app_request
+def _canonical_host():
+    """With PUBLIC_BASE_URL set, every other hostname (the *.up.railway.app one, say) bounces
+    to it, so QR codes, print sheets and shared links always carry the real domain."""
+    base = current_app.config["PUBLIC_BASE_URL"].rstrip("/")
+    if not base or current_app.testing or request.method != "GET":
+        return None
+    canon = urlsplit(base)
+    if canon.netloc and request.host != canon.netloc and not request.host.startswith(("localhost", "127.")):
+        return redirect(f"{base}{request.full_path.rstrip('?')}", code=301)
+    return None
 
 
 @bp.before_app_request
