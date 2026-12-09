@@ -1,5 +1,7 @@
 import io
 
+from PIL import Image
+
 import pytest
 
 from app import create_app
@@ -174,6 +176,36 @@ def test_staff_password_gates_staff_pages_and_api(tmp_path):
         assert c.get("/events").status_code == 302
     with app.test_client() as api:
         assert api.get("/api/events/XXXXX/players.json", headers={"Authorization": "Bearer pa55"}).status_code == 404
+
+
+def test_staff_can_add_a_player_by_hand(client):
+    code = make_event(client, use_divisions="1", divisions="Beginner 0-2.5\nAdvanced 2.5-7")
+    r = client.post(f"/host/{code}/players/add", data={"name": "Walk Up", "level": "4,2", "phone": "07700 1"})
+    assert r.status_code == 302
+    p = client.get(f"/api/events/{code}/players.json").get_json()["players"][0]
+    assert p["name"] == "Walk Up" and p["level"] == 4.2 and p["source"] == "staff" and p["division"] == "Advanced"
+    r = client.post(f"/host/{code}/players/add", data={"name": "Bad", "level": "9"}, follow_redirects=True)
+    assert b"Level is a number" in r.data
+
+
+def test_event_photos_upload_cover_and_show(client, tmp_path):
+    code = make_event(client)
+    def jpeg(colour):
+        buf = io.BytesIO(); Image.new("RGB", (2400, 1600), colour).save(buf, "JPEG"); buf.seek(0); return buf
+    r = client.post(f"/host/{code}/photos", data={"photos": [(jpeg("red"), "a.jpg"), (jpeg("blue"), "b.jpg"), (io.BytesIO(b"nope"), "c.jpg")], "caption": "Court 3"},
+                    content_type="multipart/form-data", follow_redirects=True)
+    assert b"Added 2 photos, skipped 1" in r.data
+    page = client.get(f"/host/{code}/photos")
+    assert page.data.count(b"/media/") == 2 and b"Cover" in page.data
+    src = "/media/" + page.data.split(b'src="/media/')[1].split(b'"')[0].decode()
+    img = client.get(src)
+    assert img.status_code == 200 and img.mimetype == "image/jpeg"
+    assert Image.open(io.BytesIO(img.data)).size[0] <= 1800          # resized on the way in
+    assert src.encode() in client.get(f"/join/{code}").data           # cover taped beside the ticket
+    assert b"/media/" in client.get(f"/tv/{code}").data
+    pid = int(page.data.split(b"/photos/")[2].split(b"/")[0])
+    client.post(f"/host/{code}/photos/{pid}/delete")
+    assert client.get(f"/host/{code}/photos").data.count(b"/media/") == 1
 
 
 def test_typed_code_fallback(client):

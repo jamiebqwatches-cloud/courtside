@@ -56,6 +56,14 @@ CREATE TABLE IF NOT EXISTS scores (
     updated_at  TEXT NOT NULL,
     PRIMARY KEY (event_id, division, round, court)
 );
+CREATE TABLE IF NOT EXISTS photos (
+    id          INTEGER PRIMARY KEY,
+    event_id    INTEGER NOT NULL REFERENCES events(id) ON DELETE CASCADE,
+    filename    TEXT NOT NULL,
+    caption     TEXT NOT NULL DEFAULT '',
+    is_cover    INTEGER NOT NULL DEFAULT 0,
+    created_at  TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS fixtures (
     id          INTEGER PRIMARY KEY,
     event_id    INTEGER NOT NULL REFERENCES events(id) ON DELETE CASCADE,

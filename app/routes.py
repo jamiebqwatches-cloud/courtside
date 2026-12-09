@@ -9,6 +9,8 @@ from collections import Counter
 
 import segno
 import hmac
+import os
+import pathlib
 
 from flask import (
     Blueprint,
@@ -20,6 +22,7 @@ from flask import (
     redirect,
     render_template,
     request,
+    send_from_directory,
     session,
     url_for,
 )
@@ -121,6 +124,19 @@ def _division_of(player: sqlite3.Row, divisions: list[dict]) -> str:
 def _scores(event_id: int) -> dict[tuple[str, int, str], tuple[int, int]]:
     rows = get_db().execute("SELECT division, round, court, home, away FROM scores WHERE event_id=?", (event_id,)).fetchall()
     return {(r["division"], r["round"], r["court"]): (r["home"], r["away"]) for r in rows}
+
+
+def _media_dir(code: str) -> pathlib.Path:
+    """Uploaded photos live beside the database, so they sit on the same volume."""
+    d = pathlib.Path(current_app.config["DATABASE"]).parent / "media" / code
+    d.mkdir(parents=True, exist_ok=True)
+    return d
+
+
+def _photos(event_id: int) -> list[sqlite3.Row]:
+    return get_db().execute(
+        "SELECT * FROM photos WHERE event_id=? ORDER BY is_cover DESC, id DESC", (event_id,)
+    ).fetchall()
 
 
 def _latest_fixtures(event_id: int) -> dict | None:
@@ -279,6 +295,7 @@ def _host_ctx(event: sqlite3.Row, tab: str) -> dict:
         "tv_url": _public_url("main.tv", event["code"]),
         "fixtures": _latest_fixtures(event["id"]),
         "default_venue": DEFAULT_VENUE,
+        "photos": _photos(event["id"]),
     }
 
 
@@ -412,6 +429,131 @@ def save_score(code: str):
     if request.headers.get("Accept", "").startswith("application/json"):
         return jsonify({"ok": True})
     return redirect(url_for("main.fixtures", code=code, _anchor=f"r{rnd}"))
+
+
+@bp.post("/host/<code>/players/add")
+def add_player(code: str):
+    """Staff add someone by hand: a walk-up, a phone booking, a player whose phone died."""
+    event = _event_or_404(code)
+    f = request.form
+    name = (f.get("name") or "").strip()[:60]
+    if len(name) < 2:
+        flash("Give the player a name.", "error")
+        return redirect(url_for("main.host", code=code))
+    try:
+        level = round(float((f.get("level") or "").replace(",", ".")), 2)
+        if not LEVEL_MIN <= level <= LEVEL_MAX:
+            raise ValueError
+    except ValueError:
+        flash("Level is a number from 0 to 7 (their Playtomic level).", "error")
+        return redirect(url_for("main.host", code=code))
+    division = (f.get("division") or "").strip()
+    if division not in {d["name"] for d in _divisions(event)}:
+        division = ""
+    membership = (f.get("membership") or "").strip().lower()
+    db = get_db()
+    db.execute(
+        """INSERT INTO players (event_id, token, name, level, confidence, source, division, membership,
+                                phone, sync_state, created_at)
+           VALUES (?,?,?,?,?,?,?,?,?,?,?)""",
+        (
+            event["id"], new_token(), name, level, "certain", "staff", division,
+            membership if membership in ("member", "guest") else "",
+            (f.get("phone") or "").strip()[:30], "local", now_iso(),
+        ),
+    )
+    db.commit()
+    if event["webhook_url"]:
+        player = db.execute("SELECT * FROM players WHERE event_id=? ORDER BY id DESC LIMIT 1", (event["id"],)).fetchone()
+        _push_player(event, player)
+    flash(f"Added {name}.", "ok")
+    return redirect(url_for("main.host", code=code))
+
+
+@bp.get("/host/<code>/photos")
+def host_photos(code: str):
+    return render_template("host_photos.html", **_host_ctx(_event_or_404(code), "photos"))
+
+
+@bp.post("/host/<code>/photos")
+def upload_photos(code: str):
+    """Photos go on the volume next to the database, resized to a sensible web size."""
+    from PIL import Image, ImageOps
+
+    event = _event_or_404(code)
+    files = [f for f in request.files.getlist("photos") if f and f.filename]
+    if not files:
+        flash("Choose one or more photos first.", "error")
+        return redirect(url_for("main.host_photos", code=code))
+    folder = _media_dir(event["code"])
+    db = get_db()
+    saved = skipped = 0
+    for f in files[:20]:
+        try:
+            im = Image.open(f.stream)
+            im = ImageOps.exif_transpose(im).convert("RGB")
+            im.thumbnail((1800, 1800))
+        except Exception:  # noqa: BLE001 - not an image, or a broken one
+            skipped += 1
+            continue
+        name = f"{new_token()}.jpg"
+        im.save(folder / name, "JPEG", quality=84, optimize=True)
+        db.execute(
+            "INSERT INTO photos (event_id, filename, caption, is_cover, created_at) VALUES (?,?,?,?,?)",
+            (event["id"], name, (request.form.get("caption") or "").strip()[:80], 0, now_iso()),
+        )
+        saved += 1
+    # the first photo an event gets becomes its cover
+    if saved and not db.execute("SELECT 1 FROM photos WHERE event_id=? AND is_cover=1", (event["id"],)).fetchone():
+        db.execute("UPDATE photos SET is_cover=1 WHERE id=(SELECT MIN(id) FROM photos WHERE event_id=?)", (event["id"],))
+    db.commit()
+    flash(f"Added {saved} photo{'' if saved == 1 else 's'}" + (f", skipped {skipped} that weren't images." if skipped else "."), "ok" if saved else "error")
+    return redirect(url_for("main.host_photos", code=code))
+
+
+@bp.post("/host/<code>/photos/<int:pid>/caption")
+def caption_photo(code: str, pid: int):
+    event = _event_or_404(code)
+    db = get_db()
+    db.execute("UPDATE photos SET caption=? WHERE id=? AND event_id=?", ((request.form.get("caption") or "").strip()[:80], pid, event["id"]))
+    db.commit()
+    return redirect(url_for("main.host_photos", code=code))
+
+
+@bp.post("/host/<code>/photos/<int:pid>/cover")
+def cover_photo(code: str, pid: int):
+    event = _event_or_404(code)
+    db = get_db()
+    db.execute("UPDATE photos SET is_cover=0 WHERE event_id=?", (event["id"],))
+    db.execute("UPDATE photos SET is_cover=1 WHERE id=? AND event_id=?", (pid, event["id"]))
+    db.commit()
+    return redirect(url_for("main.host_photos", code=code))
+
+
+@bp.post("/host/<code>/photos/<int:pid>/delete")
+def delete_photo(code: str, pid: int):
+    event = _event_or_404(code)
+    db = get_db()
+    row = db.execute("SELECT filename, is_cover FROM photos WHERE id=? AND event_id=?", (pid, event["id"])).fetchone()
+    if row:
+        db.execute("DELETE FROM photos WHERE id=?", (pid,))
+        if row["is_cover"]:
+            db.execute("UPDATE photos SET is_cover=1 WHERE id=(SELECT MIN(id) FROM photos WHERE event_id=?)", (event["id"],))
+        db.commit()
+        try:
+            (_media_dir(event["code"]) / row["filename"]).unlink()
+        except OSError:
+            pass
+    return redirect(url_for("main.host_photos", code=code))
+
+
+@bp.get("/media/<code>/<path:filename>")
+def media(code: str, filename: str):
+    if "/" in filename or not filename.endswith(".jpg"):
+        abort(404)
+    resp = send_from_directory(_media_dir(code.upper()), filename, max_age=60 * 60 * 24 * 30)
+    resp.headers["Cache-Control"] = "public, max-age=2592000"
+    return resp
 
 
 @bp.post("/host/<code>/players/<int:pid>/remove")
@@ -621,8 +763,8 @@ def public_draw(code: str):
     event = _event_or_404(code)
     data = _latest_fixtures(event["id"])
     if data is None:
-        return render_template("draw_pending.html", event=event)
-    return render_template("fixtures.html", event=event, data=data, public=True, **_draw_context(event, data))
+        return render_template("draw_pending.html", event=event, photos=_photos(event["id"]))
+    return render_template("fixtures.html", event=event, data=data, public=True, photos=_photos(event["id"]), **_draw_context(event, data))
 
 
 @bp.get("/tv/<code>")
@@ -631,7 +773,7 @@ def tv(code: str):
     event = _event_or_404(code)
     data = _latest_fixtures(event["id"])
     ctx = _draw_context(event, data) if data else {"current_round": 1, "match_counts": Counter(), "short": [], "finished": False, "scores": {}, "standings": [], "clock": {"started_at": "", "minutes": event["round_minutes"]}}
-    return render_template("tv.html", event=event, data=data, **ctx)
+    return render_template("tv.html", event=event, data=data, photos=_photos(event["id"]), **ctx)
 
 
 @bp.get("/qr/<code>.svg")
@@ -647,7 +789,7 @@ def qr(code: str):
 @bp.get("/host/<code>/print")
 def print_sheet(code: str):
     event = _event_or_404(code)
-    return render_template("print.html", event=event, join_url=_join_url(event["code"]))
+    return render_template("print.html", event=event, join_url=_join_url(event["code"]), photos=_photos(event["id"]), host=_join_url(event["code"]).split("//")[-1].split("/")[0])
 
 
 # ---------------------------------------------------------------- player
@@ -668,7 +810,7 @@ def join_code():
 def join(code: str):
     event = _event_or_404(code)
     if event["status"] != "open":
-        return render_template("closed.html", event=event), 410
+        return render_template("closed.html", event=event, photos=_photos(event["id"])), 410
 
     errors: dict[str, str] = {}
     form = {
@@ -727,7 +869,7 @@ def join(code: str):
                 db.commit()
             return redirect(url_for("main.joined", token=token))
 
-    return render_template("join.html", event=event, form=form, errors=errors)
+    return render_template("join.html", event=event, form=form, errors=errors, photos=_photos(event["id"]))
 
 
 @bp.get("/joined/<token>")

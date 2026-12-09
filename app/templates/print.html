@@ -4,19 +4,53 @@
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Print | {{ event.name }}</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <style>
+    @page { size: A4 portrait; margin: 14mm; }
+    html, body { background: var(--paper); }
+    body::after { display: none; }
+    .sheet-a4 { max-width: 182mm; margin: 0 auto; min-height: 100vh; display: grid; grid-template-rows: auto 1fr auto; text-align: center; color: var(--ink); padding: 10mm 0; }
+    .sheet-a4 .crest { margin: 0 auto 4mm; width: 22mm; }
+    .sheet-a4 h1 { font: 900 clamp(2rem, 7.5vw, 3.4rem)/.95 var(--fat); letter-spacing: -.03em; overflow-wrap: anywhere; margin-top: 3mm; }
+    .sheet-a4 .meta { margin-top: 2mm; font-size: 1.05rem; }
+    .sheet-a4 .qr-frame { width: 96mm; aspect-ratio: 1; margin: 6mm auto 0; padding: 5mm; box-shadow: 4mm 4mm 0 var(--sand); }
+    .sheet-a4 .qr-frame img { width: 100%; height: 100%; display: block; }
+    .sheet-a4 .how { margin-top: 6mm; display: grid; gap: 2mm; }
+    .sheet-a4 .join-code { font-size: 3rem; letter-spacing: .18em; }
+    .sheet-a4 .site { font: 700 1.25rem/1 var(--fat); }
+    .sheet-a4 .steps { display: flex; justify-content: center; gap: 8mm; margin-top: 6mm; text-align: left; }
+    .sheet-a4 .steps div { display: grid; grid-template-columns: auto 1fr; gap: 0 2mm; align-items: baseline; max-width: 50mm; font-size: .92rem; }
+    .sheet-a4 .steps b { font: 900 1.4rem/1 var(--fat); color: var(--rust); }
+    .sheet-a4 .foot { display: flex; justify-content: space-between; align-items: center; padding-top: 6mm; border-top: 3px double var(--ink); font-size: .85rem; }
+    .sheet-a4 .foot .label { color: var(--rust); }
+    .no-print { position: fixed; right: 16px; top: 16px; }
+    @media print { .no-print { display: none !important; } .sheet-a4 { min-height: 0; padding: 0; } }
+  </style>
 </head>
 <body>
-<main class="print-sheet">
-  <div>
-    <div class="crest" style="margin:0 auto 1.6rem"><img src="{{ url_for('static', filename='brand/emblem-ink.png') }}" alt="Encourt"></div>
+<main class="sheet-a4">
+  <header>
+    <div class="crest"><img src="{{ url_for('static', filename='brand/emblem-ink.png') }}" alt="Encourt"></div>
     <p class="label" style="color:var(--rust)">Scan to join</p>
-    <div class="qr-frame" style="margin-top:1.2rem"><img src="{{ url_for('main.qr', code=event.code) }}" alt="QR code for {{ join_url }}"></div>
-    <h1 class="shade">{{ event.name }}</h1>
-    {% if event.starts_at or event.venue %}<p style="margin-top:.6rem;font-size:1.2rem">{{ [event.venue, event.starts_at]|select|join(' · ') }}</p>{% endif %}
-    <p class="label" style="margin-top:2rem">Or go to {{ join_url.split('//')[-1].rsplit('/', 1)[0] }} and enter</p>
-    <div class="join-code">{{ event.code }}</div>
-    <p class="no-print" style="margin-top:2.5rem"><button class="btn" onclick="print()">Print</button></p>
-  </div>
+    <h1>{{ event.name }}</h1>
+    {% if event.starts_at or event.venue %}<p class="meta">{{ [event.venue, event.starts_at]|select|join(' · ') }}</p>{% endif %}
+  </header>
+  <section>
+    <div class="qr-frame"><img src="{{ url_for('main.qr', code=event.code) }}" alt="QR code for {{ join_url }}"></div>
+    <div class="how">
+      <p class="label" style="margin-top:4mm">Or go to <span class="site">{{ host }}/join</span> and enter</p>
+      <div class="join-code">{{ event.code }}</div>
+    </div>
+    <div class="steps">
+      <div><b>1</b><span>Point your camera at the code.</span></div>
+      <div><b>2</b><span>Give your name and your Playtomic level.</span></div>
+      <div><b>3</b><span>Keep the ticket: it links to your court each round.</span></div>
+    </div>
+  </section>
+  <footer class="foot">
+    <span class="label">Americano &middot; {{ event.rounds }} rounds &middot; court{{ '' if event.court_list.count(',') == 0 else 's' }} {{ event.court_list.replace(',', ', ') }}</span>
+    <span>Encourt Padel &amp; Wellness, Radlett</span>
+  </footer>
 </main>
+<button class="btn no-print" onclick="print()">Print</button>
 </body>
 </html>

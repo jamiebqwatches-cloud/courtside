@@ -13,5 +13,6 @@
   <a class="tab" href="{{ url_for('main.host', code=event.code) }}" {% if tab == 'players' %}aria-current="page"{% endif %}>Players<span class="n" data-player-count>{{ active_count }}</span></a>
   <a class="tab" href="{{ url_for('main.host_signin', code=event.code) }}" {% if tab == 'signin' %}aria-current="page"{% endif %}>Join</a>
   {% if fixtures %}<a class="tab" href="{{ url_for('main.fixtures', code=event.code) }}" {% if tab == 'draw' %}aria-current="page"{% endif %}>Draw</a>{% endif %}
+  <a class="tab" href="{{ url_for('main.host_photos', code=event.code) }}" {% if tab == 'photos' %}aria-current="page"{% endif %}>Photos{% if photos %}<span class="n">{{ photos|length }}</span>{% endif %}</a>
   <a class="tab" href="{{ url_for('main.host_settings', code=event.code) }}" {% if tab == 'settings' %}aria-current="page"{% endif %}>Settings</a>
 </nav>

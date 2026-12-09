@@ -246,7 +246,7 @@
   }
   function row(p, i) {
     var state = p.sync_state;
-    var source = p.source === "playtomic" ? "Playtomic" : p.source === "import" ? "Imported" : "Self · " + ((conf[p.confidence] || [p.confidence])[0]).toLowerCase();
+    var source = p.source === "playtomic" ? "Playtomic" : p.source === "import" ? "Imported" : p.source === "staff" ? "Added at desk" : "Self · " + ((conf[p.confidence] || [p.confidence])[0]).toLowerCase();
     var status = p.status === "absent" ? '<span class="tag tag--off">Absent</span>' : state === "local" ? "" : '<span class="tag ' + (state === "synced" ? "tag--ok" : state === "failed" ? "tag--off" : "tag--muted") + '" title="' + esc(p.sync_note) + '">' + state + "</span>";
     var sub = [p.membership ? p.membership.charAt(0).toUpperCase() + p.membership.slice(1) : "", p.phone].filter(Boolean).join(" · ");
     var retry = state === "failed" ? '<form method="post" action="/host/' + code + "/players/" + p.id + '/retry" style="display:inline"><button class="linkish" type="submit">Retry</button></form>' : "";

@@ -483,6 +483,34 @@ dialog.dlg::backdrop { background: #2b0d06cc; }
 .event-row .m { margin-top: .35rem; font-size: .92rem; opacity: .8; display: flex; flex-wrap: wrap; gap: .4rem .8rem; align-items: center; }
 .event-row .c { font: 900 1.9rem/1 var(--fat); letter-spacing: .1em; color: var(--rust); }
 
+/* ---------- photos: prints taped down, on the staff tab, the draw and the venue screen ---------- */
+.snaps { display: flex; flex-wrap: wrap; gap: 1.8rem 1.4rem; padding: .6rem 0 0; }
+.snap { position: relative; width: 200px; padding: 9px 9px 0; margin: 0; background: #fff; box-shadow: 0 10px 18px -8px #2b0d0688; transform: rotate(var(--r, -2deg)); transition: transform .3s cubic-bezier(.3, 1.6, .5, 1); color: var(--ink); }
+.snap:hover { transform: rotate(0) scale(1.04); z-index: 2; }
+.snap::before { content: ''; position: absolute; top: -12px; left: 50%; width: 74px; height: 24px; background: #e9dfa8cc; transform: translateX(-50%) rotate(calc(var(--r, -2deg) * -1.5)); }
+.snap img { width: 182px; height: 182px; object-fit: cover; background: var(--paper-2); }
+.snap figcaption { min-height: 2.4rem; display: flex; align-items: center; justify-content: center; padding: .3rem .2rem; font: 600 1.15rem/1.1 var(--hand); text-align: center; }
+.snap--cover { outline: 3px solid var(--rust); outline-offset: 2px; }
+.snap__cap input { width: 100%; border: 0; background: none; padding: .4rem .2rem; font: 600 1.15rem/1.1 var(--hand); text-align: center; color: var(--ink); }
+.snap__cap input:focus { outline: 0; background: #f1dd9a88; }
+.snap__do { display: flex; justify-content: space-between; align-items: center; padding: 0 .2rem .6rem; font-size: .85rem; }
+.snap__do .linkish { font: 600 .72rem/1 var(--cond); letter-spacing: .2em; text-transform: uppercase; text-decoration: none; }
+.snaps--public .snap { width: 220px; }
+.snaps--public .snap img { width: 202px; height: 202px; }
+.gallery { margin-top: 3rem; padding-top: 1.6rem; border-top: 3px double var(--ink); }
+.head--photo { align-items: center; }
+.find__photo--head { width: min(100%, 300px); transform: rotate(2.5deg); margin: 0; padding-bottom: 42px; }
+.find__photo--head img { aspect-ratio: 1; }
+.ticket-col { display: grid; gap: 2.2rem; align-content: start; }
+.find__photo--above { width: 100%; max-width: 340px; justify-self: center; transform: rotate(-2.5deg); z-index: 0; }
+.tv-wall { display: flex; flex-wrap: wrap; justify-content: center; gap: 3vh 2vw; padding: 3vh 0 1vh; }
+.tv-wall .snap { width: clamp(160px, 18vw, 260px); }
+.tv-wall .snap img { width: 100%; height: auto; aspect-ratio: 1; }
+.tv-wall .snap figcaption { font-size: 1.25rem; }
+.tv-wall .snap:hover { transform: rotate(var(--r, -2deg)); }
+.tv-wall--final { padding-top: 2vh; }
+@media (max-width: 900px) { .find__photo--head { width: 70%; } }
+
 /* ---------- print sheet ---------- */
 .print-sheet { min-height: 100vh; display: grid; place-items: center; text-align: center; padding: 3rem 1.5rem; background: var(--paper); color: var(--ink); }
 .print-sheet .qr-frame { width: min(70vw, 440px); margin-inline: auto; }

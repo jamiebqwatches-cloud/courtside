@@ -85,6 +85,14 @@
         </div>
       </form>
 
+      <aside class="ticket-col">
+      {% set cover = photos|selectattr('is_cover')|first %}
+      {% if cover %}
+        <figure class="find__photo find__photo--side find__photo--above" data-wipe>
+          <img src="{{ url_for('main.media', code=event.code, filename=cover.filename) }}" alt="{{ cover.caption or event.name }}">
+          <figcaption>{{ cover.caption or event.name }}</figcaption>
+        </figure>
+      {% endif %}
       <aside class="ticket" id="ticket" aria-live="polite">
         <div class="ticket__top">
           <div class="ticket__brand"><img src="{{ url_for('static', filename='brand/emblem-ink.png') }}" alt=""><span class="label">Admit one</span></div>
@@ -102,6 +110,7 @@
           <div class="bars"></div>
           <p class="ticket__ref">Americano &middot; {{ event.rounds }} rounds</p>
         </div>
+      </aside>
       </aside>
     </div>
   </div>

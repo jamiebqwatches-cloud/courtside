@@ -156,6 +156,12 @@ combined level and neighbours play each other, so the first court listed is
 always the strongest game. Players beyond `courts × 4`, or the remainder when
 the count isn't a multiple of four, rest; whoever has rested least goes first.
 
+## Photos and manual entries
+
+- **Add player** on the Players tab enters a walk-up by hand (name, Playtomic level, optional division and mobile). They're marked "Added at desk".
+- **Photos** tab: upload phone photos (resized on the way in, stored next to the database under `media/<code>/`, so they persist on the Railway volume). The first upload becomes the cover; change it with "Make cover". The cover appears beside the ticket on the join page, in the draw header and on the venue screen before the draw; the rest show under "From the night" on the public draw and as a photo wall on the venue screen when the event finishes.
+- **Print** (`/host/<code>/print`) is an A4 sheet: QR, the typed fallback (`<host>/join` + code) and three steps.
+
 ## Design
 
 A printed handbill for a padel night, in Encourt's own cream and espresso.

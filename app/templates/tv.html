@@ -26,9 +26,12 @@
   </header>
 
   {% if not data %}
-    <div class="tv-empty" style="--img:url('{{ url_for('static', filename='img/court-night.jpg') }}')"><div><p class="label" style="color:var(--gold)">Entries {{ event.status }}</p><h1 class="shade">The draw is coming up.</h1></div></div>
+    {% set cover = photos|selectattr('is_cover')|first if photos else none %}
+    <div class="tv-empty" style="--img:url('{{ url_for('main.media', code=event.code, filename=cover.filename) if cover else url_for('static', filename='img/court-night.jpg') }}')"><div><p class="label" style="color:var(--gold)">Entries {{ event.status }}</p><h1 class="shade">The draw is coming up.</h1></div></div>
+    {% if photos|length > 1 %}<div class="tv-wall">{% for ph in photos[:8] %}<figure class="snap" style="--r:{{ [-3, 2, -1, 3, -2, 1][loop.index0 % 6] }}deg"><img src="{{ url_for('main.media', code=event.code, filename=ph.filename) }}" alt="">{% if ph.caption %}<figcaption>{{ ph.caption }}</figcaption>{% endif %}</figure>{% endfor %}</div>{% endif %}
 
   {% elif finished %}
+    {% if photos %}<div class="tv-wall tv-wall--final">{% for ph in photos[:6] %}<figure class="snap" style="--r:{{ [-3, 2, -1, 3, -2, 1][loop.index0 % 6] }}deg"><img src="{{ url_for('main.media', code=event.code, filename=ph.filename) }}" alt="">{% if ph.caption %}<figcaption>{{ ph.caption }}</figcaption>{% endif %}</figure>{% endfor %}</div>{% endif %}
     <div class="tv-final">
       {% for s in standings %}
         <section class="tv-div">

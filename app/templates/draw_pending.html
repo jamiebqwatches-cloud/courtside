@@ -11,9 +11,10 @@
     <h3 class="shade" data-wipe style="--n:1">Draw<br>coming up.</h3>
     <p data-wipe style="--n:2">The organiser hasn't made the draw yet. This page refreshes itself; keep it open, or come back once everyone has signed in.</p>
   </div>
+  {% set cover = photos|selectattr('is_cover')|first if photos else none %}
   <figure class="find__photo find__photo--side" data-wipe style="--n:2">
-    <img src="{{ url_for('static', filename='img/bench.jpg') }}" alt="A padel racket and ball on a bench" width="600" height="600" loading="lazy">
-    <figcaption>Back on court soon</figcaption>
+    {% if cover %}<img src="{{ url_for('main.media', code=event.code, filename=cover.filename) }}" alt="{{ cover.caption or event.name }}"><figcaption>{{ cover.caption or event.name }}</figcaption>
+    {% else %}<img src="{{ url_for('static', filename='img/bench.jpg') }}" alt="A padel racket and ball on a bench" width="600" height="600" loading="lazy"><figcaption>Back on court soon</figcaption>{% endif %}
   </figure>
   </div>
 </main>

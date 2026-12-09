@@ -6,14 +6,34 @@
 </header>
 <main class="sheet" style="padding-top:clamp(.8rem,2vw,1.4rem)">
   <div class="wrap">
-    <div class="head">
+    {% set cover = photos|selectattr('is_cover')|first if photos else none %}
+    <div class="head {{ 'head--photo' if cover }}">
       <div>
         <p class="sub" data-wipe>{{ event.name }}{% if event.starts_at %} &middot; {{ event.starts_at }}{% endif %}</p>
         <h1 class="shade" data-wipe style="--n:1">The draw.</h1>
+        <p data-wipe style="--n:2">{{ event.rounds }} rounds. The first court listed is the strongest game each round.</p>
       </div>
-      <p data-wipe style="--n:2">{{ event.rounds }} rounds. The first court listed is the strongest game each round.</p>
+      {% if cover %}
+        <figure class="find__photo find__photo--head" data-wipe style="--n:2">
+          <img src="{{ url_for('main.media', code=event.code, filename=cover.filename) }}" alt="{{ cover.caption or event.name }}">
+          <figcaption>{{ cover.caption or event.name }}</figcaption>
+        </figure>
+      {% endif %}
     </div>
     {% include "_draw_body.html" %}
+    {% if photos|length > 1 %}
+      <section class="gallery">
+        <div class="division__head"><h2>From the night</h2></div>
+        <div class="snaps snaps--public">
+          {% for ph in photos if not ph.is_cover %}
+            <figure class="snap" data-wipe style="--r:{{ [-3, 2, -1, 3, -2, 1][loop.index0 % 6] }}deg;--n:{{ loop.index0 % 3 }}">
+              <img src="{{ url_for('main.media', code=event.code, filename=ph.filename) }}" alt="{{ ph.caption or event.name }}" loading="lazy">
+              {% if ph.caption %}<figcaption>{{ ph.caption }}</figcaption>{% endif %}
+            </figure>
+          {% endfor %}
+        </div>
+      </section>
+    {% endif %}
   </div>
 </main>
 {% endblock %}

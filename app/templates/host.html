@@ -12,6 +12,7 @@
     {% for d in divisions %}<div><dt>{{ d.name }}</dt><dd>{{ counts[d.name] }}</dd></div>{% endfor %}
   </dl>
   <div class="sbar__do">
+    <button class="btn btn--ink btn--sm" type="button" data-open-dialog="addplayer">Add player</button>
     <button class="btn btn--quiet btn--sm" type="button" data-open-dialog="import">Import CSV</button>
     <a class="btn btn--quiet btn--sm" href="{{ url_for('main.api_players_csv', code=event.code) }}">Export CSV</a>
     {% if fixtures %}<a class="btn btn--sm" href="{{ url_for('main.fixtures', code=event.code) }}">{{ 'Run the night' if not event.played and not event.round_started_at else 'Back to the draw' }} <span class="ball" aria-hidden="true"></span></a>{% endif %}
@@ -40,7 +41,7 @@
               {% for d in divisions %}<option value="{{ d.name }}" {% if p.division == d.name %}selected{% endif %}>{{ d.name }}</option>{% endfor %}
             </select></form></td>
         {% endif %}
-        <td>{% if p.source == 'playtomic' %}Playtomic{% elif p.source == 'import' %}Imported{% else %}Self · {{ CONFIDENCE[p.confidence][0]|lower }}{% endif %}</td>
+        <td>{% if p.source == 'playtomic' %}Playtomic{% elif p.source == 'import' %}Imported{% elif p.source == 'staff' %}Added at desk{% else %}Self · {{ CONFIDENCE[p.confidence][0]|lower }}{% endif %}</td>
         <td>{% if p.status == 'absent' %}<span class="tag tag--off">Absent</span>{% elif p.sync_state != 'local' %}<span class="tag {{ 'tag--ok' if p.sync_state == 'synced' else 'tag--off' if p.sync_state == 'failed' else 'tag--muted' }}" title="{{ p.sync_note }}">{{ p.sync_state }}</span>{% endif %}</td>
         <td class="r">
           {% if p.sync_state == 'failed' %}<form method="post" action="{{ url_for('main.retry_sync', code=event.code, pid=p.id) }}" style="display:inline"><button class="linkish" type="submit">Retry</button></form>{% endif %}
@@ -52,6 +53,26 @@
   </tbody>
 </table>
 </div>
+
+<dialog class="dlg" id="addplayer">
+  <form method="post" action="{{ url_for('main.add_player', code=event.code) }}" class="dlg__in" data-once>
+    <h3>Add a player</h3>
+    <div class="form form--tight">
+      <label class="field field--wide"><span>Name</span><input name="name" required minlength="2" maxlength="60" autocomplete="off" autofocus placeholder="First and last"></label>
+      <label class="field"><span>Level <i class="opt" style="font-style:normal">Playtomic, 0 to 7</i></span><input name="level" required inputmode="decimal" placeholder="3.4" maxlength="4"></label>
+      {% if divisions %}
+        <label class="field"><span>Division</span><select name="division"><option value="">Auto from level</option>{% for d in divisions %}<option value="{{ d.name }}">{{ d.name }}</option>{% endfor %}</select></label>
+      {% else %}
+        <label class="field"><span>Mobile <i class="opt" style="font-style:normal">optional</i></span><input name="phone" type="tel" maxlength="30"></label>
+      {% endif %}
+      {% if event.ask_member %}
+        <label class="field"><span>Member?</span><select name="membership"><option value="">Not asked</option><option value="member">Member</option><option value="guest">Guest</option></select></label>
+      {% endif %}
+      {% if divisions %}<label class="field"><span>Mobile <i class="opt" style="font-style:normal">optional</i></span><input name="phone" type="tel" maxlength="30"></label>{% endif %}
+    </div>
+    <div class="row"><button class="btn btn--sm" type="submit" data-busy="Adding…">Add to the sheet</button><button class="linkish" type="button" data-close-dialog>Cancel</button></div>
+  </form>
+</dialog>
 
 <dialog class="dlg" id="import">
   <form method="post" action="{{ url_for('main.import_players', code=event.code) }}" enctype="multipart/form-data" class="dlg__in">
