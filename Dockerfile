@@ -12,9 +12,8 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY app ./app
 COPY run.py .
 
-# The SQLite file lives on a mounted volume so events survive redeploys.
+# The SQLite file lives in /data. Attach a Railway Volume mounted at /data so events survive redeploys.
 RUN mkdir -p /data
-VOLUME ["/data"]
 
 EXPOSE 8000
 CMD ["python", "run.py"]
