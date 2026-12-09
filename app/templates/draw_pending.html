@@ -1,0 +1,21 @@
+{% extends "public_base.html" %}
+{% block title %}The draw | {{ event.name }}{% endblock %}
+{% block body %}
+<header class="sheet sheet--tight" style="padding-bottom:0">
+  {% include "_public_bar.html" %}
+</header>
+<main class="sheet" style="padding-top:clamp(.8rem,2vw,1.4rem);min-height:60vh">
+  <div class="wrap book">
+  <div class="done">
+    <p class="label" style="color:var(--rust)" data-wipe>{{ event.name }}</p>
+    <h3 class="shade" data-wipe style="--n:1">Draw<br>coming up.</h3>
+    <p data-wipe style="--n:2">The organiser hasn't made the draw yet. This page refreshes itself; keep it open, or come back once everyone has signed in.</p>
+  </div>
+  <figure class="find__photo find__photo--side" data-wipe style="--n:2">
+    <img src="{{ url_for('static', filename='img/bench.jpg') }}" alt="A padel racket and ball on a bench" width="600" height="600" loading="lazy">
+    <figcaption>Back on court soon</figcaption>
+  </figure>
+  </div>
+</main>
+<script>setTimeout(function () { location.reload(); }, 20000);</script>
+{% endblock %}

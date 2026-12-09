@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ event.name }} · {{ 'Final' if finished else 'Round ' ~ current_round }}</title>
+  <meta name="theme-color" content="#2b0d06">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="tv on-ink">
+  {% set running = clock.started_at and not finished %}
+  <header class="tv-head">
+    <div>
+      <img src="{{ url_for('static', filename='brand/wordmark-cream.png') }}" alt="Encourt">
+      <h1>{{ event.name }}</h1>
+    </div>
+    {% if data %}
+      {% if finished %}
+        <div class="round">Final <em>standings</em></div>
+      {% else %}
+        <div class="tv-clock-wrap">
+          <div class="round">Round <em>{{ current_round }}</em> <span style="font-size:.5em;opacity:.6">of {{ event.rounds }}</span></div>
+          <div class="tv-clock {{ 'is-running' if running }}" {% if running %}data-clock data-start="{{ clock.started_at }}" data-minutes="{{ clock.minutes }}"{% endif %}>{% if running %}--:--{% else %}{{ clock.minutes }}:00{% endif %}</div>
+        </div>
+      {% endif %}
+    {% endif %}
+  </header>
+
+  {% if not data %}
+    <div class="tv-empty" style="--img:url('{{ url_for('static', filename='img/court-night.jpg') }}')"><div><p class="label" style="color:var(--gold)">Entries {{ event.status }}</p><h1 class="shade">The draw is coming up.</h1></div></div>
+
+  {% elif finished %}
+    <div class="tv-final">
+      {% for s in standings %}
+        <section class="tv-div">
+          {% if standings|length > 1 %}<h2>{{ s.name }}</h2>{% endif %}
+          <div class="podium">
+            {% for r in s.table[:3] %}
+              <div class="podium__step podium__step--{{ r.rank }}"><span class="podium__n">{{ r.rank }}</span><span class="podium__name">{{ r.name }}</span><span class="podium__pts">{{ r.points }} pts</span></div>
+            {% endfor %}
+          </div>
+          <ol class="tv-table">
+            {% for r in s.table[3:] %}<li><span class="n">{{ r.rank }}</span><span class="name">{{ r.name }}</span><span class="pts">{{ r.points }}</span></li>{% endfor %}
+          </ol>
+        </section>
+      {% endfor %}
+    </div>
+
+  {% else %}
+    <div class="tv-divs" style="--n:{{ data.divisions|selectattr('rounds')|list|length }}">
+    {% for d in data.divisions if d.rounds %}
+      {% set rd = d.rounds[current_round - 1] %}
+      <section class="tv-div">
+        {% if data.divisions|length > 1 %}<h2>{{ d.name }}</h2>{% endif %}
+        <div class="tv-courts">
+          {% for m in rd.matches %}
+            {% set sc = scores.get(d.name, {}).get(rd.number, {}).get(m.court|string) %}
+            <div class="tv-court">
+              <div class="ct"><small>Court</small>{{ m.court }}</div>
+              <div class="pair"><div class="names">{% for p in m.home %}<span>{{ p.name }}</span>{% endfor %}</div>{% if sc %}<span class="pts {{ 'won' if sc.home > sc.away }}">{{ sc.home }}</span>{% endif %}</div>
+              <div class="vs">vs</div>
+              <div class="pair"><div class="names">{% for p in m.away %}<span>{{ p.name }}</span>{% endfor %}</div>{% if sc %}<span class="pts {{ 'won' if sc.away > sc.home }}">{{ sc.away }}</span>{% endif %}</div>
+            </div>
+          {% endfor %}
+        </div>
+        {% if rd.resting %}<p class="tv-rest"><b>Resting</b>{% for p in rd.resting %}{{ p.name }}{{ ', ' if not loop.last }}{% endfor %}</p>{% endif %}
+        {% set s = (standings|selectattr('name', 'equalto', d.name)|list)[0] if standings else none %}
+        {% if s and event.played %}
+          <ol class="tv-table tv-table--inline"><b>Standings</b>{% for r in s.table[:6] %}<li><span class="n">{{ r.rank }}</span><span class="name">{{ r.name }}</span><span class="pts">{{ r.points }}</span></li>{% endfor %}</ol>
+        {% elif current_round < d.rounds|length %}
+          {% set nx = d.rounds[current_round] %}
+          <div class="tv-next"><b>Next &middot; Round {{ nx.number }}</b>
+            {% for m in nx.matches %}Court {{ m.court }}: {{ m.home[0].name }} &amp; {{ m.home[1].name }} v {{ m.away[0].name }} &amp; {{ m.away[1].name }}{{ ' · ' if not loop.last }}{% endfor %}
+          </div>
+        {% endif %}
+      </section>
+    {% endfor %}
+    </div>
+  {% endif %}
+  <script src="{{ url_for('static', filename='app.js') }}" defer></script>
+  <script>setTimeout(function () { location.reload(); }, 30000);</script>
+</body>
+</html>

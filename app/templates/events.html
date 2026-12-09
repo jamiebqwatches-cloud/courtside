@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Events | Courtside staff{% endblock %}
+{% block main %}
+<div class="daynav">
+  <h1><small>Day book</small>Events</h1>
+  <a class="btn btn--sm" href="{{ url_for('main.new_event') }}">New event</a>
+</div>
+{% if events %}
+  {% for e in events %}
+    <a class="event-row" href="{{ url_for('main.host', code=e.code) }}">
+      <div>
+        <div class="t">{{ e.name }}</div>
+        <div class="m"><span>{{ e.player_count }} playing</span><span>&middot;</span><span>courts {{ e.court_list.replace(',', ', ') }}</span>{% if e.starts_at %}<span>&middot;</span><span>{{ e.starts_at }}</span>{% endif %}{% if e.venue %}<span>&middot;</span><span>{{ e.venue }}</span>{% endif %}<span class="tag {{ 'tag--open' if e.status == 'open' else 'tag--closed' }}">entries {{ e.status }}</span></div>
+      </div>
+      <div class="c">{{ e.code }}</div>
+    </a>
+  {% endfor %}
+{% else %}
+  <div class="empty"><b>No events yet.</b><a href="{{ url_for('main.new_event') }}">Create the first one</a> and it will appear here with its join code.</div>
+{% endif %}
+{% endblock %}

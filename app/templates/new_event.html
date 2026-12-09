@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}New event | Courtside staff{% endblock %}
+{% block main %}
+<div class="daynav">
+  <h1><small>Day book</small>New event</h1>
+</div>
+<form method="post" action="{{ url_for('main.create_event') }}" data-once class="panel">
+  <div class="form form--tight" style="grid-template-columns:repeat(12,1fr)">
+    <label class="field" style="grid-column:span 6"><span>Name</span><input class="input--big" name="name" required maxlength="80" placeholder="Friday Night Americano" autocomplete="off" autofocus></label>
+    <div class="field venue-field" style="grid-column:span 3">
+      <span>Where</span>
+      <div class="hrow" style="min-height:2.6em"><span class="tag tag--fill">{{ default_venue }}</span><label class="check"><input type="checkbox" name="other_venue" value="1"> Another venue</label></div>
+      <input class="input venue-other" name="venue" maxlength="80" placeholder="Venue name, town" aria-label="Other venue">
+    </div>
+    <label class="field" style="grid-column:span 3"><span>When <i class="opt" style="font-style:normal">optional</i></span><input name="starts_at" maxlength="40" placeholder="Fri 7 Nov, 19:00"></label>
+
+    <label class="field" style="grid-column:span 4"><span>Courts in use</span><input name="courts" value="1, 2, 3, 4" placeholder="3, 5, 6" autocomplete="off"><span class="hint">Only the courts booked for this event. The others stay on Playtomic.</span></label>
+    <label class="field" style="grid-column:span 2"><span>Rounds</span><input name="rounds" type="number" min="1" max="20" value="5" inputmode="numeric"></label>
+    <label class="field" style="grid-column:span 2"><span>Round length <i class="opt" style="font-style:normal">min</i></span><input name="round_minutes" type="number" min="1" max="90" value="12" inputmode="numeric"></label>
+    <label class="field" style="grid-column:span 4"><span>Minimum matches <i class="opt" style="font-style:normal">0 = off</i></span><input name="min_matches" type="number" min="0" max="20" value="0" inputmode="numeric"><span class="hint">The draw flags anyone who'd play fewer.</span></label>
+
+    <div class="field" style="grid-column:span 6">
+      <label class="check"><input type="checkbox" name="use_divisions" value="1"> Split into divisions by level</label>
+      <textarea name="divisions" rows="3" spellcheck="false">{{ default_divisions }}</textarea>
+      <span class="hint">One per line: name, then the Playtomic range. Each division gets its own courts and draw.</span>
+    </div>
+    <div class="field" style="grid-column:span 6">
+      <label class="field"><span>Tournament software webhook <i class="opt" style="font-style:normal">optional</i></span><input name="webhook_url" type="url" placeholder="https://tournaments.encourt…/api/players" spellcheck="false"></label>
+      <label class="check" style="margin-top:.5rem"><input type="checkbox" name="ask_member" value="1"> Ask players whether they're a member or guest</label>
+    </div>
+    <div class="form__go"><button class="btn" type="submit" data-busy="Creating…">Create event</button><a class="linkish" href="{{ url_for('main.events') }}">Cancel</a></div>
+  </div>
+</form>
+<style>.venue-field .venue-other { display: none; } .venue-field:has(input[name=other_venue]:checked) .venue-other { display: block; } .venue-field:has(input[name=other_venue]:checked) .tag--fill { display: none; }</style>
+{% endblock %}

@@ -1,0 +1,35 @@
+{% extends "public_base.html" %}
+{% block title %}Join | Courtside at Encourt{% endblock %}
+{% block body %}
+<header class="sheet sheet--tight" style="padding-bottom:0">
+  {% set event = none %}{% set hide_join = true %}{% include "_public_bar.html" %}
+</header>
+<main class="sheet" style="padding-top:clamp(.8rem,2vw,1.4rem);min-height:60vh">
+  <div class="wrap codepage">
+    <p class="label" style="color:var(--rust)" data-wipe>Join an event</p>
+    <h1 class="shade" data-wipe style="--n:1">Enter the event code.</h1>
+    <p data-wipe style="--n:2">It's the five characters under the QR code at the desk.</p>
+    <form method="post" novalidate data-once data-wipe style="--n:3">
+      <label class="field">
+        <span class="sr">Code</span>
+        <input class="input--code" name="code" required maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="K7PX2" {% if error %}aria-invalid="true"{% endif %} autofocus>
+        {% if error %}<span class="err">{{ error }}</span>{% endif %}
+      </label>
+      <button class="btn" type="submit" data-busy="Looking up…">Continue <span class="ball" aria-hidden="true"></span></button>
+    </form>
+    <p class="codepage__or" data-wipe style="--n:4"><span>or</span></p>
+    <button class="btn btn--ink" type="button" data-scan>Scan the QR code</button>
+    <input type="file" accept="image/*" capture="environment" data-scan-file class="sr" tabindex="-1" aria-hidden="true">
+    <p class="hint" data-scan-note hidden></p>
+  </div>
+</main>
+<dialog class="dlg scan" id="scan">
+  <div class="scan__in">
+    <video class="scan__video" playsinline muted autoplay></video>
+    <div class="scan__frame" aria-hidden="true"></div>
+    <p class="scan__hint">Point the camera at the code on the sheet.</p>
+    <button class="btn btn--quiet btn--sm" type="button" data-scan-stop>Cancel</button>
+  </div>
+</dialog>
+<script src="{{ url_for('static', filename='jsqr.min.js') }}" defer></script>
+{% endblock %}

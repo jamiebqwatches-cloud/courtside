@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Staff | Courtside at Encourt{% endblock %}</title>
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#2b0d06">
+  <link rel="icon" href="{{ url_for('static', filename='brand/emblem-ink.png') }}" type="image/png">
+  <link rel="preload" href="{{ url_for('static', filename='fonts/fraunces.woff2') }}" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="page">
+<div class="bar">
+  <span class="bar__brand">
+    <a class="crest crest--sm" href="{{ url_for('main.home') }}"><img src="{{ url_for('static', filename='brand/emblem-ink.png') }}" alt="Encourt"></a>
+    <a class="home" href="{{ url_for('main.events') }}">Courtside <small>Staff</small></a>
+  </span>
+  <nav aria-label="Main">
+    <a href="{{ url_for('main.events') }}" class="keep" {% if request.endpoint == 'main.events' %}aria-current="page"{% endif %}>Events</a>
+    <a href="{{ url_for('main.new_event') }}" class="keep" {% if request.endpoint == 'main.new_event' %}aria-current="page"{% endif %}>New event</a>
+    <a href="{{ url_for('main.home') }}" class="bar__acct keep">Site</a>
+    {% if config.STAFF_PASSWORD %}<form method="post" action="{{ url_for('main.logout') }}" style="display:inline"><button class="linkish keep" type="submit" style="font:600 .9rem/1 var(--cond);letter-spacing:.26em;text-transform:uppercase;text-decoration:none;opacity:.7">Lock</button></form>{% endif %}
+  </nav>
+</div>
+<main class="wrap">
+  {% with msgs = get_flashed_messages(with_categories=true) %}
+    {% for cat, m in msgs %}<p class="flash {{ cat }}" role="status">{{ m }}</p>{% endfor %}
+  {% endwith %}
+  {% block main %}{% endblock %}
+</main>
+<footer class="foot on-ink" style="background:var(--ink)">
+  <span>&copy; Encourt Padel &amp; Wellness, Radlett.</span>
+  <span>Courtside &middot; staff day book</span>
+</footer>
+<script src="{{ url_for('static', filename='app.js') }}" defer></script>
+</body>
+</html>

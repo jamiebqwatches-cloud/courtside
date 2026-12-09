@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Join | {{ event.name }}{% endblock %}
+{% block main %}
+{% include "_event_head.html" %}
+<div class="cols">
+  <section class="panel">
+    <h2>Scan to join</h2>
+    <div class="qr">
+      <div class="qr-frame"><img src="{{ url_for('main.qr', code=event.code) }}" alt="QR code for {{ join_url }}" width="252" height="252"></div>
+      <div><p class="lbl" style="opacity:.65">Or type the code at /join</p><div class="join-code">{{ event.code }}</div></div>
+      <div class="hrow"><span class="join-url">{{ join_url }}</span><button class="linkish" type="button" data-copy="{{ join_url }}">Copy</button></div>
+      <a class="btn btn--sm" href="{{ url_for('main.print_sheet', code=event.code) }}" target="_blank" rel="noopener">Print A4 sheet</a>
+    </div>
+  </section>
+  <section class="panel">
+    <h2>Share</h2>
+    <div class="linklist">
+      <div><div class="k">Draw for players &middot; WhatsApp-friendly</div><div class="hrow"><span class="join-url">{{ draw_url }}</span><button class="linkish" type="button" data-copy="{{ draw_url }}">Copy</button></div></div>
+      <div><div class="k">Venue screen &middot; full-screen current round</div><div class="hrow"><span class="join-url">{{ tv_url }}</span><a class="linkish" href="{{ url_for('main.tv', code=event.code) }}" target="_blank" rel="noopener">Open</a></div></div>
+      <div><div class="k">Public site</div><div class="hrow"><span class="join-url">{{ request.url_root }}</span><span class="hint">lists every event with entries open</span></div></div>
+    </div>
+    <p class="hint" style="margin-top:1.4rem">Players get the draw link on their ticket, so most won't need it sent. The venue screen refreshes itself every 30 seconds.</p>
+  </section>
+</div>
+{% endblock %}

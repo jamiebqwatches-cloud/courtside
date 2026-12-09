@@ -1,0 +1,41 @@
+{% extends "public_base.html" %}
+{% block title %}You're in | {{ event.name }}{% endblock %}
+{% block body %}
+<header class="sheet sheet--tight" style="padding-bottom:0">
+  {% include "_public_bar.html" %}
+</header>
+<main class="sheet sheet--card" style="padding-top:clamp(.8rem,2vw,1.4rem)">
+  <div class="wrap book">
+    <div class="done">
+      <p class="label" style="color:var(--rust)" data-wipe>{{ event.name }}</p>
+      <h3 class="shade" data-wipe style="--n:1">You're in,<br>{{ player.name.split(' ')[0] }}.</h3>
+      <p data-wipe style="--n:2">You're player {{ position }} on the sheet. The organiser calls the first round once everyone has scanned in; your court each round is at the link below, so save it.</p>
+      <div class="row" data-wipe style="--n:3">
+        <a class="btn" href="{{ draw_url }}">Open the draw <span class="ball" aria-hidden="true"></span></a>
+        <button class="linkish" type="button" data-copy="{{ draw_url }}">Copy the link</button>
+      </div>
+    </div>
+
+    <aside class="ticket" data-stamp>
+      <div class="ticket__top">
+        <div class="ticket__brand"><img src="{{ url_for('static', filename='brand/emblem-ink.png') }}" alt=""><span class="label">Admit one</span></div>
+        <h3>{{ player.name }}</h3>
+        <dl>
+          <div><dt>Event</dt><dd>{{ event.name }}</dd></div>
+          <div><dt>Level</dt><dd>{{ '%.2f'|format(player.level) }}{% if player.source == 'playtomic' %} &middot; Playtomic{% endif %}</dd></div>
+          {% if division %}<div><dt>Division</dt><dd>{{ division }}</dd></div>{% endif %}
+          {% if player.membership %}<div><dt>Status</dt><dd>{{ player.membership|capitalize }}</dd></div>{% endif %}
+          {% if event.starts_at %}<div><dt>When</dt><dd>{{ event.starts_at }}</dd></div>{% endif %}
+          <div><dt>Where</dt><dd>{{ event.venue or 'Encourt, Radlett' }}</dd></div>
+        </dl>
+        <span class="stamp">You're in</span>
+      </div>
+      <div class="ticket__stub">
+        <div class="ticket__sum"><span class="label">Player</span><strong>No. {{ position }}</strong></div>
+        <div class="bars"></div>
+        <p class="ticket__ref">{{ event.code }} &middot; {{ player.token[:6] }}</p>
+      </div>
+    </aside>
+  </div>
+</main>
+{% endblock %}

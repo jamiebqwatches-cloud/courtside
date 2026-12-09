@@ -1,0 +1,97 @@
+{% extends "public_base.html" %}
+{% block title %}Courtside at Encourt | Padel tournaments in Radlett{% endblock %}
+{% block body %}
+<header class="hero">
+  <div class="bar">
+    <nav aria-label="Main">
+      <a href="#tonight">Tonight</a>
+      <a href="#club">The club</a>
+    </nav>
+    <a class="crest crest--sign" href="{{ url_for('main.home') }}"><img src="{{ url_for('static', filename='brand/emblem-ink.png') }}" alt="Encourt"></a>
+    <nav aria-label="Join">
+      <a href="{{ url_for('main.join_code') }}" class="bar__acct keep">Join</a>
+    </nav>
+  </div>
+
+  <div class="hero__main">
+    <span class="label hero__est">Radlett &middot; Seven indoor courts</span>
+    <h1 class="sign" aria-label="Courtside at Encourt">
+      <span class="sign__row shade" data-paint aria-hidden="true">Courtside</span>
+      <span class="sign__sub" aria-hidden="true">at Encourt</span>
+    </h1>
+    <div class="hero__foot">
+      <a class="btn" href="{{ url_for('main.join_code') }}">Join tonight <span class="ball" aria-hidden="true"></span></a>
+      <p class="hero__line"><b>Americanos &middot; Box leagues &middot; Tournaments</b>Scan the code at the desk, give your name and your Playtomic level, and the draw does the rest.</p>
+    </div>
+  </div>
+  <div class="hero__floor" aria-hidden="true">
+    <div class="hero__ball"><span class="hero__shadow"></span><span class="hop"><span class="ball"></span></span></div>
+  </div>
+</header>
+
+<main>
+  <section class="sheet" id="tonight">
+    <div class="wrap">
+      <div class="head">
+        <h2 class="shade" data-wipe>On tonight</h2>
+        <p data-wipe style="--n:2">Pick your event and it's straight onto the sheet.</p>
+      </div>
+      <ul class="tariff" data-wipe style="--n:1">
+        {% for e in events %}
+          <li><a href="{{ url_for('main.join', code=e.code) }}">
+            <span class="t-name">{{ e.name }}</span>
+            <span class="t-blurb">Court{{ '' if e.courts == 1 else 's' }} {{ e.court_list.replace(',', ', ') }}{% if e.venue %} &middot; {{ e.venue }}{% endif %}</span>
+            <span class="t-dots"></span>
+            <span class="t-price">{{ e.starts_at or (e.player_count ~ ' in') }}<small>{{ 'playing' if not e.starts_at and e.player_count else '' }}</small></span>
+            <span class="t-go">Join &rarr;</span>
+          </a></li>
+        {% else %}
+          <li class="tariff--empty">Nothing on right now. The next event will show here the moment entries open.</li>
+        {% endfor %}
+      </ul>
+    </div>
+  </section>
+
+  <div class="cut" data-cut aria-hidden="true"><span class="cut__line"></span><span class="ball"></span></div>
+
+  <section class="band on-ink" style="--img:url('{{ url_for('static', filename='img/baseline.jpg') }}')" aria-label="The court">
+    <div class="wrap band__in">
+      <p class="label" data-wipe>Seven courts. One sheet.</p>
+      <h2 class="shade" data-wipe style="--n:1">New partner every round.<br>Every court a fair fight.</h2>
+      <p data-wipe style="--n:2">Americano rules: you swap partners each round and the draw pairs you by level, so the strongest game is always on the first court and nobody gets flattened.</p>
+    </div>
+  </section>
+
+  <section class="sheet sheet--dark on-ink" id="club">
+    <div class="wrap find">
+      <div class="find__photos">
+        <figure class="find__photo" data-wipe>
+          <img src="{{ url_for('static', filename='img/exterior.jpg') }}" alt="Encourt at dusk, Ventura Park" width="800" height="800" loading="lazy">
+          <figcaption>Ventura Park, by the lights</figcaption>
+        </figure>
+        <figure class="find__photo find__photo--b" data-wipe style="--n:2">
+          <img src="{{ url_for('static', filename='img/court-night.jpg') }}" alt="A panoramic court at night, a ball on the baseline" width="880" height="660" loading="lazy">
+          <figcaption>Last ball of the night</figcaption>
+        </figure>
+        <figure class="find__photo find__photo--c" data-wipe style="--n:1">
+          <img src="{{ url_for('static', filename='img/padel.jpg') }}" alt="A serve on court" width="540" height="720" loading="lazy">
+          <figcaption>Your court is waiting</figcaption>
+        </figure>
+      </div>
+      <div>
+        <address data-wipe>Unit GH, Ventura Park,<br>Radlett AL2 2DB</address>
+        <span class="find__sub" data-wipe style="--n:1">Open 6am to 11pm, every day</span>
+        <dl class="hours" data-wipe style="--n:2">
+          <div><dt>Courts</dt><dd>Seven, indoor, panoramic</dd></div>
+          <div><dt>Book a court</dt><dd>On Playtomic</dd></div>
+        </dl>
+        <p data-wipe style="--n:3" style="margin-top:1.4rem"><a class="btn btn--quiet" href="https://encourtpadel.co.uk/" target="_blank" rel="noopener">encourtpadel.co.uk</a></p>
+      </div>
+    </div>
+    <div class="wrap map" data-wipe>
+      <iframe title="Map showing Encourt, Ventura Park, Radlett" src="https://www.google.com/maps?q=Encourt%20Padel%2C%20Ventura%20Park%2C%20Radlett%20AL2%202DB&z=15&output=embed" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>
+      <a class="btn map__go btn--sm" href="https://www.google.com/maps/dir/?api=1&destination=Encourt%20Padel%2C%20Ventura%20Park%2C%20Radlett%20AL2%202DB" target="_blank" rel="noopener">Get directions</a>
+    </div>
+  </section>
+</main>
+{% endblock %}

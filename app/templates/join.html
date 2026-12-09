@@ -1,0 +1,109 @@
+{% extends "public_base.html" %}
+{% block title %}Join | {{ event.name }}{% endblock %}
+{% block body %}
+<header class="sheet sheet--tight" style="padding-bottom:0">
+  {% include "_public_bar.html" %}
+</header>
+<main class="sheet sheet--card" style="padding-top:clamp(.8rem,2vw,1.4rem)">
+  <div class="wrap">
+    <div class="head">
+      <div>
+        <p class="sub" data-wipe>{{ event.venue or 'Encourt' }}{% if event.starts_at %} &middot; {{ event.starts_at }}{% endif %}</p>
+        <h1 class="shade" data-wipe style="--n:1">{{ event.name }}</h1>
+      </div>
+      <p data-wipe style="--n:2">Your name, your level, done in a minute.</p>
+    </div>
+
+    <div class="book">
+      <form method="post" novalidate data-once class="join-form steps">
+        <div class="step">
+          <div class="step__head"><span class="step__n">1</span><span class="step__t">You</span></div>
+          <div class="form">
+            <label class="field field--wide"><span>Name</span>
+              <input class="input--big" name="name" value="{{ form.name }}" required minlength="2" maxlength="60" autocomplete="name" autocapitalize="words" placeholder="First and last" enterkeyhint="next" {% if errors.name %}aria-invalid="true"{% endif %}>
+              {% if errors.name %}<span class="err">{{ errors.name }}</span>{% endif %}
+            </label>
+          </div>
+        </div>
+
+        <div class="step">
+          <div class="step__head"><span class="step__n">2</span><span class="step__t">Your level</span></div>
+          {% if errors.source %}<p class="err" style="margin-bottom:.8rem">{{ errors.source }}</p>{% endif %}
+          <div class="picks picks--grid picks--2">
+            <label class="pick"><input type="radio" name="source" value="playtomic" {% if form.source == 'playtomic' %}checked{% endif %}>I'm on Playtomic<small>I'll type the level from my profile</small></label>
+            <label class="pick"><input type="radio" name="source" value="self" {% if form.source == 'self' %}checked{% endif %}>No app<small>Ask me a couple of questions</small></label>
+          </div>
+
+          <div class="path path--playtomic">
+            <div class="form">
+              <label class="field"><span>Playtomic level</span>
+                <input class="input--pt" name="playtomic_level" value="{{ form.playtomic_level }}" inputmode="decimal" placeholder="3.42" maxlength="4" autocomplete="off" {% if errors.playtomic_level %}aria-invalid="true"{% endif %}>
+                {% if errors.playtomic_level %}<span class="err">{{ errors.playtomic_level }}</span>{% else %}<span class="hint">Open Playtomic &rarr; your profile. It's the number under your name, 0 to 7.</span>{% endif %}
+              </label>
+            </div>
+          </div>
+
+          <div class="path path--self">
+            <p class="lbl" style="margin-bottom:.7rem">Which sounds most like you?</p>
+            {% if errors.self_level %}<p class="err" style="margin-bottom:.7rem">{{ errors.self_level }}</p>{% endif %}
+            <div class="picks picks--grid">
+              {% for n, (value, title, desc) in SELF_LEVELS.items() %}
+                <label class="pick pick--n"><input type="radio" name="self_level" value="{{ n }}" {% if form.self_level == n|string %}checked{% endif %}><b>{{ n }}</b><span>{{ title }}</span><small>{{ desc }}</small></label>
+              {% endfor %}
+            </div>
+            <p class="lbl" style="margin:1.4rem 0 .7rem">How sure are you?</p>
+            {% if errors.confidence %}<p class="err" style="margin-bottom:.7rem">{{ errors.confidence }}</p>{% endif %}
+            <div class="picks picks--3">
+              {% for key, (label, _) in CONFIDENCE.items() %}
+                <label class="pick"><input type="radio" name="confidence" value="{{ key }}" {% if form.confidence == key or (not form.confidence and key == 'fairly') %}checked{% endif %}>{{ label }}</label>
+              {% endfor %}
+            </div>
+            <p class="hint" style="margin-top:.7rem">Honest answers make better games. "Guessing" nudges your seeding toward the middle of the field.</p>
+          </div>
+        </div>
+
+        <div class="step path path--any" style="margin-top:0">
+          <div class="step__head"><span class="step__n">3</span><span class="step__t">{{ 'Member?' if event.ask_member else 'Mobile' }}</span>{% if not event.ask_member %}<span class="step__opt">optional</span>{% endif %}</div>
+          <div class="form">
+            {% if event.ask_member %}
+              <div class="field--wide">
+                {% if errors.membership %}<p class="err" style="margin-bottom:.7rem">{{ errors.membership }}</p>{% endif %}
+                <div class="picks picks--grid picks--2">
+                  <label class="pick"><input type="radio" name="membership" value="member" {% if form.membership == 'member' %}checked{% endif %}>Member</label>
+                  <label class="pick"><input type="radio" name="membership" value="guest" {% if form.membership == 'guest' %}checked{% endif %}>Guest</label>
+                </div>
+              </div>
+            {% endif %}
+            <label class="field field--wide"><span>Mobile{% if event.ask_member %} <i class="opt" style="font-style:normal;opacity:.55">optional</i>{% endif %}</span>
+              <input name="phone" value="{{ form.phone }}" type="tel" autocomplete="tel" inputmode="tel" maxlength="30" placeholder="So the organiser can reach you" enterkeyhint="done">
+            </label>
+            <div class="form__go">
+              <button class="btn" type="submit" data-busy="Joining…">I'm in <span class="ball" aria-hidden="true"></span></button>
+              <span class="hint">Your name goes on the draw and nowhere else.</span>
+            </div>
+          </div>
+        </div>
+      </form>
+
+      <aside class="ticket" id="ticket" aria-live="polite">
+        <div class="ticket__top">
+          <div class="ticket__brand"><img src="{{ url_for('static', filename='brand/emblem-ink.png') }}" alt=""><span class="label">Admit one</span></div>
+          <h3>{{ event.name }}</h3>
+          <dl>
+            <div><dt>Name</dt><dd data-t="name">&nbsp;</dd></div>
+            <div><dt>Level</dt><dd data-t="level">&nbsp;</dd></div>
+            {% if event.ask_member %}<div><dt>Status</dt><dd data-t="member">&nbsp;</dd></div>{% endif %}
+            <div><dt>Courts</dt><dd>{{ event.court_list.replace(',', ', ') }}</dd></div>
+            {% if event.starts_at %}<div><dt>When</dt><dd>{{ event.starts_at }}</dd></div>{% endif %}
+          </dl>
+        </div>
+        <div class="ticket__stub">
+          <div class="ticket__sum"><span class="label">Code</span><strong>{{ event.code }}</strong></div>
+          <div class="bars"></div>
+          <p class="ticket__ref">Americano &middot; {{ event.rounds }} rounds</p>
+        </div>
+      </aside>
+    </div>
+  </div>
+</main>
+{% endblock %}

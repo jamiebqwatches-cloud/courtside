@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Print | {{ event.name }}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<main class="print-sheet">
+  <div>
+    <div class="crest" style="margin:0 auto 1.6rem"><img src="{{ url_for('static', filename='brand/emblem-ink.png') }}" alt="Encourt"></div>
+    <p class="label" style="color:var(--rust)">Scan to join</p>
+    <div class="qr-frame" style="margin-top:1.2rem"><img src="{{ url_for('main.qr', code=event.code) }}" alt="QR code for {{ join_url }}"></div>
+    <h1 class="shade">{{ event.name }}</h1>
+    {% if event.starts_at or event.venue %}<p style="margin-top:.6rem;font-size:1.2rem">{{ [event.venue, event.starts_at]|select|join(' · ') }}</p>{% endif %}
+    <p class="label" style="margin-top:2rem">Or go to {{ join_url.split('//')[-1].rsplit('/', 1)[0] }} and enter</p>
+    <div class="join-code">{{ event.code }}</div>
+    <p class="no-print" style="margin-top:2.5rem"><button class="btn" onclick="print()">Print</button></p>
+  </div>
+</main>
+</body>
+</html>

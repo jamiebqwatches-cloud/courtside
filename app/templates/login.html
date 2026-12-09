@@ -1,0 +1,22 @@
+{% extends "public_base.html" %}
+{% block title %}Staff | Courtside at Encourt{% endblock %}
+{% block body %}
+<header class="sheet sheet--tight" style="padding-bottom:0">
+  {% set event = none %}{% set hide_join = true %}{% include "_public_bar.html" %}
+</header>
+<main class="sheet" style="padding-top:clamp(.8rem,2vw,1.4rem);min-height:60vh">
+  <div class="wrap codepage">
+    <p class="label" style="color:var(--rust)" data-wipe>Staff</p>
+    <h1 class="shade" data-wipe style="--n:1">The day book.</h1>
+    <p data-wipe style="--n:2">The staff password, please. Players don't need one.</p>
+    <form method="post" novalidate data-once data-wipe style="--n:3">
+      <input type="hidden" name="next" value="{{ next }}">
+      <label class="field"><span class="sr">Password</span>
+        <input class="input--big" type="password" name="password" required autocomplete="current-password" placeholder="Password" {% if error %}aria-invalid="true"{% endif %} autofocus style="text-align:center">
+        {% if error %}<span class="err">{{ error }}</span>{% endif %}
+      </label>
+      <button class="btn" type="submit" data-busy="Checking…">Open the day book</button>
+    </form>
+  </div>
+</main>
+{% endblock %}

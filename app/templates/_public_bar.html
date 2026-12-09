@@ -1,0 +1,11 @@
+{# The bar on every player page: links, the hanging crest, join. #}
+<div class="bar">
+  <nav aria-label="Main">
+    <a href="{{ url_for('main.home') }}">Home</a>
+    {% if event %}<a href="{{ url_for('main.public_draw', code=event.code) }}">The draw</a>{% endif %}
+  </nav>
+  <a class="crest" href="{{ url_for('main.home') }}"><img src="{{ url_for('static', filename='brand/emblem-ink.png') }}" alt="Encourt"></a>
+  <nav aria-label="Join">
+    {% if not hide_join %}<a href="{{ url_for('main.join_code') }}" class="bar__acct keep">Join</a>{% endif %}
+  </nav>
+</div>

@@ -1,0 +1,23 @@
+{% if public %}{% extends "public_base.html" %}{% else %}{% extends "base.html" %}{% endif %}
+{% block title %}The draw | {{ event.name }}{% endblock %}
+{% block body %}
+<header class="sheet sheet--tight" style="padding-bottom:0">
+  {% include "_public_bar.html" %}
+</header>
+<main class="sheet" style="padding-top:clamp(.8rem,2vw,1.4rem)">
+  <div class="wrap">
+    <div class="head">
+      <div>
+        <p class="sub" data-wipe>{{ event.name }}{% if event.starts_at %} &middot; {{ event.starts_at }}{% endif %}</p>
+        <h1 class="shade" data-wipe style="--n:1">The draw.</h1>
+      </div>
+      <p data-wipe style="--n:2">{{ event.rounds }} rounds. The first court listed is the strongest game each round.</p>
+    </div>
+    {% include "_draw_body.html" %}
+  </div>
+</main>
+{% endblock %}
+{% block main %}
+{% include "_event_head.html" %}
+{% include "_draw_body.html" %}
+{% endblock %}

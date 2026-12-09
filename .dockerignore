@@ -1,0 +1,7 @@
+.venv
+instance
+tests
+.claude
+__pycache__
+*.pyc
+.git

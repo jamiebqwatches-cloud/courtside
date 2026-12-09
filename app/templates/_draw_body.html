@@ -1,0 +1,115 @@
+{# The rounds, the clock, the scores and the table, shared by the public draw and the staff one. `public` hides the controls. #}
+{% set running = clock.started_at and not finished %}
+{% set state = 'finished' if finished else ('running' if running else ('ready' if not event.played else 'between')) %}
+{% if public %}
+<div class="roundbar">
+  {% if finished %}<span class="now">Final <em>standings</em></span>
+  {% else %}
+    <span class="now">Round <em>{{ current_round }}</em> of {{ event.rounds }}</span>
+    <span class="clock {{ 'is-running' if running }}" {% if running %}data-clock data-start="{{ clock.started_at }}" data-minutes="{{ clock.minutes }}"{% endif %}>{% if running %}--:--{% else %}{{ 'Not started' if state == 'ready' else 'Between rounds' }}{% endif %}</span>
+  {% endif %}
+</div>
+{% else %}
+{% set missing = [] %}{% for d in data.divisions %}{% for rd in d.rounds if rd.number == current_round %}{% for m in rd.matches if not scores.get(d.name, {}).get(rd.number, {}).get(m.court|string) %}{% set _ = missing.append(1) %}{% endfor %}{% endfor %}{% endfor %}
+<div class="runbar runbar--{{ state }}">
+  <div class="runbar__state">
+    <span class="label">{% if state == 'ready' %}Ready{% elif state == 'running' %}On court{% elif state == 'between' %}Round {{ event.played }} done{% else %}Night finished{% endif %}</span>
+    <span class="now">{% if finished %}Final <em>standings</em>{% else %}Round <em>{{ current_round }}</em> of {{ event.rounds }}{% endif %}</span>
+  </div>
+  {% if state == 'running' %}
+    <span class="clock is-running" data-clock data-start="{{ clock.started_at }}" data-minutes="{{ clock.minutes }}">--:--</span>
+  {% endif %}
+  <div class="runbar__do">
+    {% if state == 'ready' %}
+      <form method="post" action="{{ url_for('main.start_round', code=event.code) }}"><button class="btn" type="submit">Start the event <span class="ball" aria-hidden="true"></span></button></form>
+      <span class="hint">Starts the round 1 clock ({{ clock.minutes }} min) on every screen.</span>
+    {% elif state == 'running' %}
+      <form method="post" action="{{ url_for('main.set_played', code=event.code) }}" data-end-round data-missing="{{ missing|length }}"><input type="hidden" name="delta" value="1">
+        <button class="btn" type="submit">{{ 'End the night' if current_round >= event.rounds else 'End round ' ~ current_round }}</button></form>
+      <form method="post" action="{{ url_for('main.start_round', code=event.code) }}"><button class="linkish" type="submit" onclick="return confirm('Restart the clock from {{ clock.minutes }}:00?')">Restart clock</button></form>
+      <span class="hint">Type the points under each court as they finish.</span>
+    {% elif state == 'between' %}
+      <form method="post" action="{{ url_for('main.start_round', code=event.code) }}"><button class="btn" type="submit">Start round {{ current_round }} <span class="ball" aria-hidden="true"></span></button></form>
+      <form method="post" action="{{ url_for('main.set_played', code=event.code) }}"><input type="hidden" name="delta" value="-1"><button class="linkish" type="submit">Reopen round {{ event.played }}</button></form>
+    {% else %}
+      <form method="post" action="{{ url_for('main.set_played', code=event.code) }}"><input type="hidden" name="delta" value="-1"><button class="linkish" type="submit">Reopen the last round</button></form>
+    {% endif %}
+    {% if not finished %}
+      <form method="post" action="{{ url_for('main.make_fixtures', code=event.code) }}" data-once><button class="linkish" type="submit" data-busy="Drawing…" onclick="return confirm('Redraw the rounds not yet played? Played rounds are kept.')">Redraw</button></form>
+    {% endif %}
+    {% if state != 'ready' %}
+      <form method="post" action="{{ url_for('main.reset_event', code=event.code) }}"><button class="linkish linkish--off" type="submit" onclick="return confirm('Restart the whole event? Every score is wiped and the night goes back to round 1. Players and the draw are kept.')">Restart the event</button></form>
+    {% endif %}
+  </div>
+</div>
+{% endif %}
+
+{% if not public and short %}
+  <div class="warn"><b>Below the {{ event.min_matches }}-match minimum:</b>
+    {% for name, n in short %}{{ name }} ({{ n }}){{ ', ' if not loop.last }}{% endfor %}.
+    Add a round, free a court, or move someone between divisions.</div>
+{% endif %}
+{% for d in data.divisions if d.unplaced %}
+  <p class="warn"><b>{{ d.name }}: not enough for a court.</b> {{ d.unplaced|join(', ') }}. Move them to another division or add players.</p>
+{% endfor %}
+
+{# ---- round switcher: one round on screen at a time, "all" for printing ---- #}
+<div class="drawbar no-print">
+  <nav class="roundtabs" aria-label="Rounds" data-roundtabs>
+    {% for n in range(1, event.rounds + 1) %}
+      <button class="tab tab--sm {{ 'tab--done' if n <= event.played }}" type="button" data-round-pick="{{ n }}" {% if n == current_round and not finished %}aria-current="true"{% endif %}>
+        {{ '%02d'|format(n) }}{% if n <= event.played %}<span class="tick" aria-label="played">&#10003;</span>{% endif %}
+      </button>
+    {% endfor %}
+    <button class="tab tab--sm" type="button" data-round-pick="all" {% if finished %}aria-current="true"{% endif %}>All</button>
+  </nav>
+  <div class="drawbar__right">
+    <div class="field findbar"><input class="input" type="search" placeholder="Find a name…" data-find aria-label="Find a player in the draw" autocomplete="off"></div>
+    {% if not public %}
+      <a class="btn btn--quiet btn--sm" href="{{ url_for('main.tv', code=event.code) }}" target="_blank" rel="noopener">Venue screen</a>
+      <a class="btn btn--quiet btn--sm" href="javascript:print()">Print</a>
+    {% endif %}
+  </div>
+</div>
+
+<div class="drawgrid">
+  <div class="drawgrid__rounds">
+    {% for n in range(1, event.rounds + 1) %}
+      {% set is_now = n == current_round and not finished %}
+      <section class="roundview round {{ 'current' if is_now }} {{ 'played' if n <= event.played }}" data-round="{{ n }}" id="r{{ n }}" {% if not (n == current_round or finished) %}hidden{% endif %}>
+        <div class="round__head"><span class="n">{{ '%02d'|format(n) }}</span><span class="k">Round</span>
+          {% if n <= event.played %}<span class="state">Played</span>{% elif is_now %}<span class="state">{{ 'On court' if running else 'Up next' }}</span>{% endif %}
+        </div>
+        <div class="courts">
+          {% for d in data.divisions if d.rounds %}{% set rd = d.rounds[n - 1] %}
+            {% for m in rd.matches %}
+              {% set sc = scores.get(d.name, {}).get(n, {}).get(m.court|string) %}
+              <div class="court {{ 'scored' if sc }}">
+                <div class="court__n"><span>Court <b>{{ m.court }}</b></span>{% if data.divisions|length > 1 %}<span class="court__div">{{ d.name }}</span>{% elif not public %}<span title="Combined level gap between the pairs">&Delta; {{ m.balance }}</span>{% endif %}</div>
+                <div class="pair"><div class="names">{% for p in m.home %}<span>{{ p.name }}</span>{% endfor %}</div>{% if sc %}<span class="pts {{ 'won' if sc.home > sc.away }}">{{ sc.home }}</span>{% elif not public %}<span class="lvl">{{ (m.home[0].level + m.home[1].level)|round(1) }}</span>{% endif %}</div>
+                <div class="vs">vs</div>
+                <div class="pair"><div class="names">{% for p in m.away %}<span>{{ p.name }}</span>{% endfor %}</div>{% if sc %}<span class="pts {{ 'won' if sc.away > sc.home }}">{{ sc.away }}</span>{% elif not public %}<span class="lvl">{{ (m.away[0].level + m.away[1].level)|round(1) }}</span>{% endif %}</div>
+                {% if not public %}
+                  <form method="post" action="{{ url_for('main.save_score', code=event.code) }}" class="score" data-score>
+                    <input type="hidden" name="division" value="{{ d.name }}"><input type="hidden" name="round" value="{{ n }}"><input type="hidden" name="court" value="{{ m.court }}">
+                    <input name="home" type="number" min="0" max="999" inputmode="numeric" value="{{ sc.home if sc else '' }}" placeholder="0" aria-label="Points, first pair">
+                    <span class="score__dash">:</span>
+                    <input name="away" type="number" min="0" max="999" inputmode="numeric" value="{{ sc.away if sc else '' }}" placeholder="0" aria-label="Points, second pair">
+                    <button class="btn btn--sm btn--ink" type="submit">{{ 'Update' if sc else 'Save' }}</button>
+                  </form>
+                {% endif %}
+              </div>
+            {% endfor %}
+          {% endfor %}
+        </div>
+        {% set rests = [] %}{% for d in data.divisions if d.rounds and d.rounds[n - 1].resting %}{% set _ = rests.append((d.name, d.rounds[n - 1].resting)) %}{% endfor %}
+        {% if rests %}
+          <p class="resting"><b>Resting</b>{% for name, who in rests %}{% if data.divisions|length > 1 %}<i>{{ name }}:</i> {% endif %}{% for p in who %}{{ p.name }}{{ ', ' if not loop.last }}{% endfor %}{{ ' · ' if not loop.last }}{% endfor %}</p>
+        {% endif %}
+      </section>
+    {% endfor %}
+  </div>
+  <aside class="drawgrid__side">
+    {% include "_standings.html" %}
+  </aside>
+</div>

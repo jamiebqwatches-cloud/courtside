@@ -1,0 +1,17 @@
+{# Shared header for every staff page: name, status, and the section tabs as enamel toggles. #}
+<div class="daynav">
+  <h1><small>{{ event.venue or 'Event' }}{% if event.starts_at %} &middot; {{ event.starts_at }}{% endif %} &middot; code {{ event.code }}</small>{{ event.name }}</h1>
+  <div class="hrow">
+    <span class="tag {{ 'tag--open' if event.status == 'open' else 'tag--closed' }}">Entries {{ event.status }}</span>
+    <form method="post" action="{{ url_for('main.set_status', code=event.code) }}">
+      <input type="hidden" name="status" value="{{ 'closed' if event.status == 'open' else 'open' }}">
+      <button class="linkish" type="submit">{{ 'Close entries' if event.status == 'open' else 'Reopen entries' }}</button>
+    </form>
+  </div>
+</div>
+<nav class="tabs" aria-label="Event sections" style="margin-bottom:1.4rem">
+  <a class="tab" href="{{ url_for('main.host', code=event.code) }}" {% if tab == 'players' %}aria-current="page"{% endif %}>Players<span class="n" data-player-count>{{ active_count }}</span></a>
+  <a class="tab" href="{{ url_for('main.host_signin', code=event.code) }}" {% if tab == 'signin' %}aria-current="page"{% endif %}>Join</a>
+  {% if fixtures %}<a class="tab" href="{{ url_for('main.fixtures', code=event.code) }}" {% if tab == 'draw' %}aria-current="page"{% endif %}>Draw</a>{% endif %}
+  <a class="tab" href="{{ url_for('main.host_settings', code=event.code) }}" {% if tab == 'settings' %}aria-current="page"{% endif %}>Settings</a>
+</nav>

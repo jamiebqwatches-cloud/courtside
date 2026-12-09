@@ -1,0 +1,29 @@
+{# The table, one per division. Points are what you scored across your matches; a pair's points count for both players. #}
+{% set any_played = standings|map(attribute='table')|map('selectattr', 'played')|map('list')|map('length')|sum %}
+<section class="standings" id="standings">
+  <div class="division__head">
+    <h2>{{ 'Final standings' if finished else 'Standings' }}</h2>
+    <span class="meta">{% if any_played %}points for, difference, matches played{% else %}fills in as scores go on{% endif %}</span>
+  </div>
+  <div class="standings__grid">
+    {% for s in standings %}
+      <div class="standings__div">
+        {% if standings|length > 1 %}<h3>{{ s.name }}</h3>{% endif %}
+        <table class="table">
+          <thead><tr><th>#</th><th>Player</th><th class="r">Pts</th><th class="r">Diff</th><th class="r">P</th></tr></thead>
+          <tbody>
+            {% for r in s.table %}
+              <tr class="{{ 'top' if finished and r.rank <= 3 }}">
+                <td class="rank">{{ r.rank }}</td>
+                <td class="name">{{ r.name }}</td>
+                <td class="r pts">{{ r.points }}</td>
+                <td class="r">{{ '%+d'|format(r.diff) if r.played else '' }}</td>
+                <td class="r muted">{{ r.played }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% endfor %}
+  </div>
+</section>

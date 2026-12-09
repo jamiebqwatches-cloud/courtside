@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}Settings | {{ event.name }}{% endblock %}
+{% block main %}
+{% include "_event_head.html" %}
+<form method="post" action="{{ url_for('main.settings', code=event.code) }}" class="cols" style="--cols:3">
+  <section class="panel">
+    <h2>Courts &amp; format</h2>
+    <div class="form form--tight" style="grid-template-columns:1fr">
+      <label class="field"><span>Courts in use</span><input name="courts" value="{{ courts|join(', ') }}" autocomplete="off"><span class="hint">Only the courts booked for this event.</span></label>
+      <div class="form form--tight">
+        <label class="field"><span>Rounds</span><input name="rounds" type="number" min="1" max="20" value="{{ event.rounds }}"></label>
+        <label class="field"><span>Min. matches</span><input name="min_matches" type="number" min="0" max="20" value="{{ event.min_matches }}"></label>
+      </div>
+      <label class="field"><span>Round length <i class="opt" style="font-style:normal">minutes on the clock</i></span><input name="round_minutes" type="number" min="1" max="90" value="{{ event.round_minutes }}"></label>
+      <div class="field">
+        <label class="check"><input type="checkbox" name="use_divisions" value="1" {% if divisions %}checked{% endif %}> Split into divisions by level</label>
+        <textarea name="divisions" rows="3" spellcheck="false">{{ divisions_text }}</textarea>
+        <span class="hint">One per line: name, then the Playtomic range, e.g. <span class="kbd">Intermediate 2.5-4</span>.</span>
+      </div>
+    </div>
+  </section>
+  <section class="panel">
+    <h2>Event &amp; joining</h2>
+    <div class="form form--tight" style="grid-template-columns:1fr">
+      <div class="field venue-field">
+        <span>Where</span>
+        <div class="hrow"><span class="tag tag--fill">{{ default_venue }}</span><label class="check"><input type="checkbox" name="other_venue" value="1" {% if event.venue and event.venue != default_venue %}checked{% endif %}> Another venue</label></div>
+        <input class="input venue-other" name="venue" value="{{ event.venue if event.venue != default_venue else '' }}" maxlength="80" placeholder="Venue name, town" aria-label="Other venue">
+      </div>
+      <label class="field"><span>When</span><input name="starts_at" value="{{ event.starts_at }}" maxlength="40" placeholder="Fri 7 Nov, 19:00"></label>
+      <label class="check"><input type="checkbox" name="ask_member" value="1" {% if event.ask_member %}checked{% endif %}> Ask member or guest when they join</label>
+    </div>
+  </section>
+  <section class="panel">
+    <h2>Integration</h2>
+    <div class="form form--tight" style="grid-template-columns:1fr">
+      <label class="field"><span>Tournament software webhook</span><input name="webhook_url" type="url" value="{{ event.webhook_url }}" placeholder="https://…" spellcheck="false"><span class="hint">Each player and draw is POSTed here as JSON. Leave blank to pull from <span class="kbd">/api/events/{{ event.code }}/players.json</span>.</span></label>
+      <div class="form__go"><button class="btn btn--sm" type="submit">Save settings</button></div>
+    </div>
+  </section>
+</form>
+
+<section class="panel" style="margin-top:1.4rem">
+  <div class="hrow" style="justify-content:space-between">
+    <div><h2 style="margin-bottom:.3rem">Restart the event</h2><p class="hint">Back to the start of the night: every score wiped, clock stopped, round 1 up. Players stay. Tick the box to throw the draw away and reopen entries as well.</p></div>
+    <form method="post" action="{{ url_for('main.reset_event', code=event.code) }}" class="hrow" onsubmit="return confirm('Restart the whole event? This wipes every score.')">
+      <label class="check"><input type="checkbox" name="redraw" value="1"> Also clear the draw</label>
+      <button class="btn btn--sm btn--ink" type="submit">Restart</button>
+    </form>
+  </div>
+</section>
+
+<section class="panel panel--danger" style="margin-top:1.4rem">
+  <div class="hrow" style="justify-content:space-between">
+    <div><h2 style="margin-bottom:.3rem">Delete this event</h2><p class="hint">Removes the event, everyone who joined and any draws. No undo. Type <span class="kbd">{{ event.code }}</span> to confirm.</p></div>
+    <form method="post" action="{{ url_for('main.delete_event', code=event.code) }}" class="hrow" onsubmit="return confirm('Delete {{ event.name|e }} and all its players? This cannot be undone.')">
+      <input class="input input--code" name="confirm" placeholder="{{ event.code }}" autocomplete="off" autocapitalize="characters" spellcheck="false" style="font-size:1.4rem;max-width:8ch" aria-label="Type the event code to confirm">
+      <button class="btn btn--sm" type="submit">Delete event</button>
+    </form>
+  </div>
+</section>
+<style>.venue-field .venue-other { display: none; } .venue-field:has(input[name=other_venue]:checked) .venue-other { display: block; } .venue-field:has(input[name=other_venue]:checked) .tag--fill { display: none; }</style>
+{% endblock %}
